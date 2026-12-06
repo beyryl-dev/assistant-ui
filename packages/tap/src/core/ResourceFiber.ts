@@ -23,8 +23,11 @@ export function createResourceFiber<R, P>(
 }
 
 export function unmountResourceFiber<R, P>(fiber: ResourceFiber<R, P>): void {
-  if (!fiber.isMounted)
-    throw new Error("Tried to unmount a fiber that is already unmounted");
+  // A discarded render may leave an uncommitted child in a resource list.
+  // React/StrictMode may also clean up a resource that was already released.
+  // No effects are owned by an unmounted fiber: teardown must be idempotent.
+  // Genuine effect-cleanup failures still propagate from cleanupAllEffects.
+  if (!fiber.isMounted) return;
 
   fiber.isMounted = false;
   cleanupAllEffects(fiber);
